@@ -1,0 +1,151 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Machine {
+  id                  Int                  @id @default(autoincrement())
+  externalId          Int?                 @unique
+  label               String
+  description         String?
+  isCluster           Boolean              @default(false)
+  status              Int                  @default(1) // 1 = active, 3 = inactive
+  logs                ProductionLog[]
+  shopfloorInventory  ShopfloorInventory[]
+}
+
+model SalesOrder {
+  id                 Int                  @id @default(autoincrement())
+  externalId         Int?                 @unique
+  label              String
+  customer           String
+  status             String               @default("RUNNING")
+  items              OrderItem[]
+  logs               ProductionLog[]
+  shopfloorInventory ShopfloorInventory[]
+}
+
+model OrderItem {
+  id       Int        @id @default(autoincrement())
+  so       SalesOrder @relation(fields: [soId], references: [id])
+  soId     Int
+  sku      Sku        @relation(fields: [skuId], references: [id])
+  skuId    Int
+  quantity Float
+}
+
+model Sku {
+  id                 Int                  @id @default(autoincrement())
+  externalId         Int?                 @unique
+  label              String
+  unit               String               @default("pcs")
+  items              OrderItem[]
+  logs               ProductionLog[]
+  shopfloorInventory ShopfloorInventory[]
+  snapshots          InventorySnapshot[]
+  bundles            Bundle[]
+}
+
+model Shift {
+  id         Int             @id @default(autoincrement())
+  externalId Int?            @unique
+  name       String
+  startTime  String
+  endTime    String
+  logs       ProductionLog[]
+}
+
+model Operator {
+  id         Int                 @id @default(autoincrement())
+  externalId Int?                @unique
+  name       String
+  employeeId String?
+  logs       ProductionLog[]
+  snapshots  InventorySnapshot[]
+}
+
+model ProductionLog {
+  id         Int        @id @default(autoincrement())
+  machine    Machine    @relation(fields: [machineId], references: [id])
+  machineId  Int
+  so         SalesOrder @relation(fields: [soId], references: [id])
+  soId       Int
+  sku        Sku        @relation(fields: [skuId], references: [id])
+  skuId      Int
+  shift      Shift      @relation(fields: [shiftId], references: [id])
+  shiftId    Int
+  operator   Operator   @relation(fields: [operatorId], references: [id])
+  operatorId Int
+  quantity   Float
+  rejections String     @default("{}") // JSON: {"reason": qty}
+  notes      String?
+  synced     Boolean    @default(false)
+  createdAt  DateTime   @default(now())
+}
+
+// Material issued to a work center for a specific SO/SKU
+model ShopfloorInventory {
+  id               Int        @id @default(autoincrement())
+  machine          Machine    @relation(fields: [machineId], references: [id])
+  machineId        Int
+  so               SalesOrder @relation(fields: [soId], references: [id])
+  soId             Int
+  sku              Sku        @relation(fields: [skuId], references: [id])
+  skuId            Int
+  issuedQuantity   Float      @default(0)
+  consumedQuantity Float      @default(0)
+  rejectedQuantity Float      @default(0)
+  // availableQuantity = issuedQuantity - consumedQuantity - rejectedQuantity (computed on read)
+  issuedAt         DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+// Point-in-time physical stock count
+model InventorySnapshot {
+  id            Int      @id @default(autoincrement())
+  sku           Sku      @relation(fields: [skuId], references: [id])
+  skuId         Int
+  location      String
+  physicalCount Float
+  unit          String   @default("pcs")
+  notes         String?
+  takenBy       Operator @relation(fields: [takenById], references: [id])
+  takenById     Int
+  snapshotAt    DateTime @default(now())
+}
+
+// A bundle is a physical batch / lot of material in the warehouse
+model Bundle {
+  id          Int      @id @default(autoincrement())
+  externalId  Int?     @unique
+  label       String               // lot / batch number shown to operators
+  sku         Sku      @relation(fields: [skuId], references: [id])
+  skuId       Int
+  quantity    Float    @default(0) // available qty of this SKU in this bundle
+  warehouseId Int?
+  updatedAt   DateTime @updatedAt
+  createdAt   DateTime @default(now())
+}
+
+// Key-value store for app configuration (e.g. persisted API tokens for the sync worker)
+model Config {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
+// BullMQ sync job audit trail
+model SyncLog {
+  id          Int       @id @default(autoincrement())
+  type        String    @default("PRODUCTION_PUSH") // PRODUCTION_PUSH | MASTERS
+  status      String    @default("PENDING") // PENDING | RUNNING | SUCCESS | FAILED
+  jobId       String?
+  recordCount Int       @default(0)
+  errorMsg    String?
+  startedAt   DateTime  @default(now())
+  completedAt DateTime?
+}

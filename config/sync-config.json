@@ -1,0 +1,7 @@
+{
+  "environment": "dev",
+  "company_id": 79,
+  "site_id": 224,
+  "warehouse_id": 374,
+  "masters_sync_cron": "0 */4 * * *"
+}

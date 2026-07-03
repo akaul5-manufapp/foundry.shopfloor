@@ -1,0 +1,47 @@
+{
+  "sectionOrder": ["header", "summary", "production", "shopfloorInventory", "productionLogs"],
+  "sections": {
+    "header": {
+      "visible": true,
+      "fields": {
+        "machine": true,
+        "shift": true,
+        "order": true,
+        "operator": true
+      }
+    },
+    "summary": {
+      "visible": true,
+      "cards": ["target", "produced", "rejected", "remaining"]
+    },
+    "production": {
+      "visible": true,
+      "showRejectionReason": true,
+      "rejectionReasons": ["Dimensional", "Surface Defect", "Burr", "Crack", "Other"]
+    },
+    "shopfloorInventory": {
+      "visible": true,
+      "columns": {
+        "sku":      { "visible": true,  "title": "Item",      "width": 140 },
+        "issued":   { "visible": true,  "title": "Issued",    "width": 90  },
+        "consumed": { "visible": true,  "title": "Consumed",  "width": 90  },
+        "rejected": { "visible": true,  "title": "Rejected",  "width": 90  },
+        "available":{ "visible": true,  "title": "Available", "width": 90  },
+        "issuedAt": { "visible": false, "title": "Issued At", "width": 130 }
+      }
+    },
+    "productionLogs": {
+      "visible": true,
+      "pageSize": 10,
+      "columns": {
+        "time":       { "visible": true,  "title": "Time",      "width": 120 },
+        "operator":   { "visible": true,  "title": "Operator",  "width": 120 },
+        "quantity":   { "visible": true,  "title": "Qty",       "width": 80  },
+        "rejected":   { "visible": true,  "title": "Rejected",  "width": 90  },
+        "rejReasons": { "visible": true,  "title": "Reasons",   "width": 160 },
+        "shift":      { "visible": false, "title": "Shift",     "width": 100 },
+        "notes":      { "visible": false, "title": "Notes",     "width": 160 }
+      }
+    }
+  }
+}
